@@ -1,0 +1,54 @@
+documentation notes
+yee yun jo 262UC25394
+responsible for interpreter development
+
+25/12/2026
+progress: prototype
+
+objective: establish command reading and execution pipeline
+(program can read .ms file, separate instructions within the file, identifies commands, and displays extracted arguments)
+
+files made on 25/12/2026
+markiplier.cpp (prototype file, get it cuz markiplier and marksheet and markipliersheet im so funny bro)
+test.ms (test input, check for valid and invalid commands)
+expectedOutput.txt (i think you get what it's about from the name right)
+
+how to run:
+open markiplierSheet.cpp in codeblocks console project (i'll make the final version's name shorter dont worry guys)
+or (my preferred way) compile in command prompt with 'g++ -std=c++11 -Wall -Wextra -pedantic markiplier.cpp -o whatever.exe' then run whatever.exe (or whatever name you decided to give it)
+^ you need bash for this
+(-std=c++11 -Wall -Wextra -pedantic just for consistency, pls make sure you're running this on c++11 as per the assignment guidelines just for consistency anyway)
+(MAKE SURE YOU DELETE THE .exe FILE AFTER TESTING VIA COMMAND PROMPT SO YOU DONT FLOOD THE GIT REPOSITORY)
+
+program flow:
+
+open input file > read characters > track double quotes > split at unquoted semicolons > trim whitespace > identify commands > extract raw argument as text > print diagnostics > continue until end of flow
+
+functions:
+trim: find_first_not_of, find_last_not_of and substr remove surrounding whitespace; npos identifies an all-whitespace string.
+
+startsWithCommand: compare checks the prefix; a whitespace boundary prevents PRINTING from matching PRINT. Exact uppercase keywords and single spaces inside multiword keywords are assumed.
+
+inspectInstruction: a vector of strings holds known keywords with a loop checking each keyword, then substr extracts the remaining text. Simple commands receive basic missing/unexpected argument checks.
+
+main: ifstream reads characters; a bool tracks quoted text so a semicolon inside a quoted value does not end an instruction. The pending string retains multiline input. EOF checks detect unfinished commands.
+
+const references avoid copying input strings and prevent modification through the parameter.
+
+test results
+test.ms was compiled successfully after a few minor tweaks here and there
+output demonstrates multiline CREATE MARKSHEET (multiple lines but the interpreter looks at is as one instruction as intended)
+quoted semicolon distinction, extraction of simple arguments
+missing PRINT argument was correctly called out
+unexpected MARKBOOK argument was correctly called out
+unknown command was correctly called out
+
+we are so up
+end of documentations for 25/12/2026 im gonna go commit on git now and then commit sleep
+also if you're wondering why the files were created so recently my genius brain forgot where i cloned the git repository into so i just copy pasted everything i wrote down in a new file
+:)
+
+
+
+
+

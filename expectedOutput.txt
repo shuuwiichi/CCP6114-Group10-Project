@@ -1,0 +1,51 @@
+> CREATE FILE fileOutput.txt;
+Command: CREATE FILE
+Argument: fileOutput.txt
+Execution pending
+
+> MARKBOOKS;
+Command: MARKBOOKS
+Recognized; execution pending
+
+> CREATE MARKSHEET students({
+    "id":"str",
+    "name":"str",
+    "marks":"int",
+});
+Command: CREATE MARKSHEET
+Raw arguments: students({
+    "id":"str",
+    "name":"str",
+    "marks":"int",
+})
+Detailed parsing and execution pending
+
+> MARKSHEETS;
+Command: MARKSHEETS
+Recognized; execution pending
+
+> INSERT INTO students LOC 1 SET ["001","Cafe; Junior",85];
+Command: INSERT INTO
+Raw arguments: students LOC 1 SET ["001","Cafe; Junior",85]
+Detailed parsing and execution pending
+
+> PRINT students;
+Command: PRINT
+Argument: students
+Execution pending
+
+> LEN students;
+Command: LEN
+Argument: students
+Execution pending
+
+> PRINT;
+Command: PRINT
+Error: missing argument
+
+> MARKBOOKS extra;
+Command: MARKBOOKS
+Error: unexpected argument
+
+> UNKNOWN students;
+Error: unknown command
