@@ -1,4 +1,3 @@
-
 #ifndef STORAGE_OPERATIONS_H
 #define STORAGE_OPERATIONS_H
 
@@ -114,6 +113,76 @@ bool insertRow(Marksheet& sheet, int location,
     }
     sheet.rows.insert(sheet.rows.begin() + (location - 1), values);
     return true;
+}
+
+// Pre:  none.
+// Post: returns the position of the column, or -1 if it does not exist.
+int findColumn(const Marksheet& sheet, const std::string& columnName)
+{
+    for (std::size_t i = 0; i < sheet.columnNames.size(); ++i) {
+        if (sheet.columnNames[i] == columnName) return static_cast<int>(i);
+    }
+    return -1;
+}
+
+// Pre:  sheet was made by createMarksheet. Values have no surrounding quotes.
+// Post: every row whose keyColumn equals keyValue gets newValue in
+//       targetColumn. Returns false and sets error if nothing was changed.
+bool updateRow(Marksheet& sheet, const std::string& keyColumn,
+               const std::string& keyValue, const std::string& targetColumn,
+               const std::string& newValue, std::string& error)
+{
+    const int key = findColumn(sheet, keyColumn);
+    const int target = findColumn(sheet, targetColumn);
+    if (key < 0 || target < 0) {
+        error = "column not found";
+        return false;
+    }
+    if (sheet.columnTypes[target] == "int" && !isValidInt(newValue)) {
+        error = "invalid int in column " + targetColumn;
+        return false;
+    }
+    bool found = false;
+    for (std::vector<std::string>& row : sheet.rows) {
+        if (row[key] == keyValue) {
+            row[target] = newValue;
+            found = true;
+        }
+    }
+    if (!found) error = "no matching row";
+    return found;
+}
+
+// Pre:  sheet was made by createMarksheet.
+// Post: every row whose keyColumn equals keyValue is removed.
+//       Returns false and sets error if nothing was removed.
+bool dropRow(Marksheet& sheet, const std::string& keyColumn,
+             const std::string& keyValue, std::string& error)
+{
+    const int key = findColumn(sheet, keyColumn);
+    if (key < 0) {
+        error = "column not found";
+        return false;
+    }
+    bool found = false;
+    std::size_t i = 0;
+    while (i < sheet.rows.size()) {
+        if (sheet.rows[i][key] == keyValue) {
+            sheet.rows.erase(sheet.rows.begin() + i);
+            found = true;
+        } else {
+            ++i;
+        }
+    }
+    if (!found) error = "no matching row";
+    return found;
+}
+
+// Pre:  none.
+// Post: returns the number of student rows.
+std::size_t countRows(const Marksheet& sheet)
+{
+    return sheet.rows.size();
 }
 
 #endif
