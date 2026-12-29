@@ -39,6 +39,14 @@ int main()
     check(!insertRow(*sheet, 4, {"004", "Li Xin"}, error), "reject wrong value count");
     check(sheet->rows.size() == 3, "bad input leaves data unchanged");
 
+    check(updateRow(*sheet, "id", "003", "marks", "33", error), "update row");
+    check(sheet->rows[2][2] == "33", "new value saved");
+    check(!updateRow(*sheet, "id", "003", "marks", "abc", error), "reject bad update");
+    check(!updateRow(*sheet, "id", "999", "marks", "1", error), "update missing row");
+    check(dropRow(*sheet, "id", "002", error), "drop row");
+    check(countRows(*sheet) == 2, "count after drop");
+    check(!dropRow(*sheet, "age", "1", error), "drop unknown column");
+
     std::cout << "Failures: " << failures << '\n';
     return failures == 0 ? 0 : 1;
 }
