@@ -71,8 +71,8 @@ bool executeCreate(const std::string& argument, std::vector<Marksheet>& sheets, 
     }
     if (!consume(argument, pos, ')') || !trim(argument.substr(pos)).empty()) return false;
     //limited to one-marksheet only, storage should support more
-    if (!sheets.empty()) {errpr = "only one marksheet is supported!"; return false;}
-    ();
+    if (!sheets.empty()) {error = "only one marksheet is supported!"; return false;}
+    error.clear();
     return createMarksheet(sheets, name, names, types, error);
 }
 
@@ -93,7 +93,7 @@ bool executeInsert(const std::string& argument, std::vector<Marksheet>& sheets, 
     std::vector<bool> quoted;
     std::size_t pos = bracket + 1;
     while (true) { 
-        while (pos<argument.size() && std::isspace(static_cast<unsigned character>(argument[pos]))) ++pos;
+        while (pos < argument.size() && std::isspace(static_cast<unsigned char>(argument[pos]))) ++pos;
         if(pos == argument.size())return false;
         std::string value;
         bool isQuoted = argument[pos] == '"';
@@ -111,7 +111,7 @@ bool executeInsert(const std::string& argument, std::vector<Marksheet>& sheets, 
         if (consume(argument, pos, ']')) break;
         if(!consume(argument, pos, ',')) return false;
     }
-    if (!trim(argument.substr(pos)).empty()) reeturn false;
+    if (!trim(argument.substr(pos)).empty()) return false;
     if (values.size() == sheet->columnTypes.size()) {
         for (std::size_t i = 0; i < values.size(); ++i) {
             if (quoted[i] != (sheet->columnTypes[i] == "str")) {
@@ -137,8 +137,10 @@ void previewMarksheet(const Marksheet& sheet)
 {
     std::cout << '-';
     for(std::size_t i = 0; i < sheet.columnNames.size(); ++i)
-        std::cout<<','<<static_cast<char>('A' + i)
+        std::cout<<','<<static_cast<char>('A' + i);
     std::cout << "\n0";
+    for (const std::string& value : sheet.columnNames) std::cout << ',' << csvCell(value);
+    std::cout << "\n";
     for (std::size_t i = 0; i < sheet.rows.size(); ++i) {
         std::cout << i + 1;
         for (const std::string& value : sheet.rows[i]) std::cout << ',' << csvCell(value);
@@ -177,6 +179,7 @@ int main()
         std::cerr << "Error: test.ms isn't in the directory bro wtf do you want me to do\n";
         return 1;
     }
+    std::vector<Marksheet> sheets; //shared state for all instruction
     std::string pending;
     char ch;
     bool inQuotes = false;
