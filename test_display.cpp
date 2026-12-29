@@ -12,4 +12,5 @@ int main()
 
     std::cout << "SCREEN\n" << formatScreen(sheet);
     std::cout << "\nFILE\n" << formatFile(sheet);
+    std::cout << "\nTABLE\n" <<formatTable(sheet);
 }

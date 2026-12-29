@@ -72,4 +72,31 @@ std::string formatError(const std::string& message)
     return "Error: " + message + "\n";
 }
 
+// Extra: table with lined-up columns(ONLY NEED TO SHOW ON SCREEN OUTPUT, NOT FILE OUTPUT), probably not necessary
+std::string formatTable(const Marksheet& sheet)
+{
+    std::vector<std::size_t> width;
+
+    // find the longest text in each column
+    for (std::size_t c = 0; c < sheet.columnNames.size(); ++c) {
+        std::size_t longest = sheet.columnNames[c].size();
+        for (const std::vector<std::string>& row : sheet.rows)
+            if (row[c].size() > longest) longest = row[c].size();
+        width.push_back(longest + 2);
+    }
+
+    std::string text;
+    for (std::size_t c = 0; c < width.size(); ++c)
+        text += sheet.columnNames[c]
+              + std::string(width[c] - sheet.columnNames[c].size(), ' ');
+    text += "\n";
+
+    for (const std::vector<std::string>& row : sheet.rows) {
+        for (std::size_t c = 0; c < width.size(); ++c)
+            text += row[c] + std::string(width[c] - row[c].size(), ' ');
+        text += "\n";
+    }
+    return text;
+}
+
 #endif
