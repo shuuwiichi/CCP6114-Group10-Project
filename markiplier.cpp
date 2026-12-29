@@ -3,6 +3,8 @@
 #include <string>
 #include <vector>
 #include <cctype>
+#include <sstream>
+#include "storage_operations.h"
 
 std::string trim(const std::string& text)
 {   //trim cuts down whitespace between instructions e.g '   PRINT blblablabalbal   ' becomes 'PRINT blblablabalbal' as mentioned in documentations
@@ -17,6 +19,15 @@ bool startsWithCommand(const std::string& text, const std::string& keyword)
     return text.compare(0, keyword.size(), keyword) == 0 &&
         (text.size() == keyword.size() ||
          std::isspace(static_cast<unsigned char>(text[keyword.size()])));
+}
+
+//nom nom whitespace go bye bye + required punctuation char
+bool consume(const std::string& text, std::size_t& pos, char expected)
+{
+    while(pos < text.size() && std::isspace(static_cast<unsigned char>(text[pos]))) ++pos;
+    if (pos == text.size() || text[pos] != expected) return false;
+    ++pos;
+    return true;
 }
 
 void inspectInstruction(const std::string& instruction)
