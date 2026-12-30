@@ -1,13 +1,33 @@
+// *********************************************************
+// Program: marksheet.cpp
+// Course: CCP6114 Programming Fundamentals
+// Lecture Class: TC1L
+// Tutorial Class: TT1L
+// Trimester: 2630
+// Member_1: 262UC25394 | Yee Yun Jo | YEE.YUN.JO1@student.mmu.edu.my | 0128839945
+// Member_2: 262UC2537C | Adam Syahmi Suhaimi | ADAM.SYAHMI.SUHAIMI1@student.mmu.edu.my | 0193272648
+// Member_3: 262UC2546L | Zaiim Tauheed Irfan | ZAIIM.TAUHEED.IRFAN1@student.mmu.edu.my | 01154277275
+// Member_4: 262UC252JN | Eng Li Xin | ENG.LI.XIN1@student.mmu.edu.my | 01137321364
+// *********************************************************
+// Task Distribution
+// Yee Yun Jo: Interpreter and integration
+// Adam Syahmi Suhaimi: Storage operations
+// Zaiim Tauheed Irfan: File input + output
+// Eng Li Xin: Display formatting
+// *********************************************************
+
+
 #include <iostream>
-#include <fstream>
 #include <string>
 #include <vector>
 #include <cctype>
 #include <sstream>
 #include "storage_operations.h"
+#include "file_io.h"
+#include "display.h"
 
 std::string trim(const std::string& text)
-{   //trim cuts down whitespace between instructions e.g '   PRINT blblablabalbal   ' becomes 'PRINT blblablabalbal' as mentioned in documentations
+{   // Remove leading and trailing whitespace; preserve internal whitespace.
     std::size_t first = text.find_first_not_of(" \t\r\n");
     if (first == std::string::npos) return "";
     return text.substr(first, text.find_last_not_of(" \t\r\n") - first + 1);
@@ -21,7 +41,7 @@ bool startsWithCommand(const std::string& text, const std::string& keyword)
          std::isspace(static_cast<unsigned char>(text[keyword.size()])));
 }
 
-//nom nom whitespace go bye bye + required punctuation char
+// Skip whitespace and consume required punctuation; leave pos unchanged on failure.
 bool consume(const std::string& text, std::size_t& pos, char expected)
 {
     std::size_t cursor = pos;
@@ -133,38 +153,14 @@ bool executeInsert(const std::string& argument, std::vector<Marksheet>& sheets, 
     return insertRow(*sheet, location, values, error);
 }
 
-//temp csv preview (to be replaced by li xin's formatter)
-std::string csvCell(const std::string& value)
-{
-    if (value.find_first_of(",\"\r\n")== std::string::npos) return value;
-    std::string result = "\"";
-    for (char ch: value) { if (ch == '"') result += '"'; result += ch;}
-    return result + '"';
-}
-
-void previewMarksheet(const Marksheet& sheet)
-{
-    std::cout << '-';
-    for(std::size_t i = 0; i < sheet.columnNames.size(); ++i)
-        std::cout<<','<<static_cast<char>('A' + i);
-    std::cout << "\n0";
-    for (const std::string& value : sheet.columnNames) std::cout << ',' << csvCell(value);
-    std::cout << "\n";
-    for (std::size_t i = 0; i < sheet.rows.size(); ++i) {
-        std::cout << i + 1;
-        for (const std::string& value : sheet.rows[i]) std::cout << ',' << csvCell(value);
-        std::cout << '\n';
-    }
-}
-
-//reads identifier/keyword without advancing upon failure (edge case patch fahhhh)
+//read identifier/keyword
 bool readWord(const std::string& text, std::size_t& pos, std::string& word)
 {
     std::size_t cursor = pos;
     while (cursor < text.size() && std::isspace(static_cast<unsigned char>(text[cursor]))) ++cursor;
     std::size_t start = cursor;
     while (cursor < text.size() && (std::isalnum(static_cast<unsigned char>(text[cursor])) || text[cursor] == '_')) ++cursor;
-    if (cursor == start) return false;
+    if (cursor == start) return false; //doesnt advance on failure now
     word = text.substr(start, cursor - start);
     pos = cursor;
     return true;
@@ -179,7 +175,7 @@ bool consumeWord(const std::string& text, std::size_t& pos, const std::string& e
     return true;
 }
 
-//literal is either a quoted string or a whole integer (another edge case patch i hate this)
+//(quoted string or a whole integer)
 bool readLiteral(const std::string& text, std::size_t& pos, std::string& value, bool& quoted)
 {
     std::size_t cursor = pos;
@@ -240,74 +236,151 @@ bool executeConditional(const std::string& argument, std::vector<Marksheet>& she
     return dropRow(*sheet, keyColumn, keyValue, error);
 }
 
-bool inspectInstruction(const std::string& instruction, std::vector<Marksheet>& sheets)
+//valid portable .txt basename is returned; no directory paths are accepted
+bool parseOutputName(const std::string& argument, std::string& filename)
 {
-    std::cout << "> " << instruction << ";\n";
+    std::size_t pos = 0;
+    if (!argument.empty() && argument[0] == '"') {
+        if (!readQuoted(argument, pos, filename) ||
+            !trim(argument.substr(pos)).empty()) return false;
+    } else {
+        filename = argument;
+    }
+    if (filename.size() <= 4 || filename[0] == '.' ||
+        filename.substr(filename.size() - 4) != ".txt") return false;
+    for (char ch : filename) {
+        if (!std::isalnum(static_cast<unsigned char>(ch)) &&
+            ch != '_' && ch != '-' && ch != '.') return false;
+    }
+    // Reject Windows device names even on other platforms.
+    std::string stem = filename.substr(0, filename.find('.'));
+    for (char& ch : stem) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+    if (stem == "CON" || stem == "PRN" || stem == "AUX" || stem == "NUL" ||
+        (stem.size() == 4 && (stem.substr(0, 3) == "COM" || stem.substr(0, 3) == "LPT")
+         && stem[3] >= '1' && stem[3] <= '9')) return false;
+    return true;
+}
+//echo is buffered once; the command executes or an error is buffered. (failed command does not change the marksheet or replace an active output.)
+bool inspectInstruction(const std::string& instruction,
+                        std::vector<Marksheet>& sheets, IoContext& io)
+{
+    appendBoth(io, formatEcho(instruction));
     const std::vector<std::string> keywords = {
-        "CREATE FILE", "MARKBOOKS", "CREATE MARKSHEET", "MARKSHEETS", "INSERT INTO", "PRINT", "UPDATE", "DROP FROM", "LEN"};
+        "CREATE FILE", "MARKBOOKS", "CREATE MARKSHEET", "MARKSHEETS",
+        "INSERT INTO", "PRINT", "UPDATE", "DROP FROM", "LEN"};
     for (const std::string& keyword : keywords) {
         if (!startsWithCommand(instruction, keyword)) continue;
         std::string argument = trim(instruction.substr(keyword.size()));
         std::string error;
         bool ok = true;
-        if (keyword == "CREATE MARKSHEET") ok = executeCreate(argument, sheets, error);
-        else if (keyword == "INSERT INTO") ok = executeInsert(argument, sheets, error);
-        else if (keyword == "UPDATE" || keyword == "DROP FROM")
+
+        if (keyword == "CREATE FILE") {
+            std::string filename;
+            if (!parseOutputName(argument, filename)) {
+                ok = false;
+                error = "expected a portable .txt filename (no directory path)";
+            } else {
+                ok = cmdCreateFile(io, filename, error);
+            }
+        } else if (keyword == "CREATE MARKSHEET") {
+            ok = executeCreate(argument, sheets, error);
+        } else if (keyword == "INSERT INTO") {
+            ok = executeInsert(argument, sheets, error);
+        } else if (keyword == "UPDATE" || keyword == "DROP FROM") {
             ok = executeConditional(argument, sheets, keyword == "UPDATE", error);
-        else if (keyword == "MARKSHEETS" || keyword == "MARKBOOKS") {
-            if (!argument.empty()) { ok = false; error = "unexpected argument"; }
-            else if (keyword == "MARKBOOKS") std::cout << "Execution pending: file module\n";
-            else for (const Marksheet& sheet : sheets) std::cout << sheet.name << '\n';
+        } else if (keyword == "MARKBOOKS" || keyword == "MARKSHEETS") {
+            if (!argument.empty()) {
+                ok = false;
+                error = "unexpected argument";
+            } else if (keyword == "MARKBOOKS") {
+                std::string path;
+                ok = cmdMarkbooks(io, path, error);
+                if (ok) appendBoth(io, formatMarkbook(path));
+            } else {
+                appendBoth(io, formatMarksheets(sheets));
+            }
         } else if (keyword == "PRINT" || keyword == "LEN") {
             Marksheet* sheet = findMarksheet(sheets, argument);
-            if (!sheet) { ok = false; error = "marksheet not found or missing name: " + argument; }
-            else if (keyword == "PRINT") previewMarksheet(*sheet);
-            else std::cout << countRows(*sheet) << '\n';
-        } else if (argument.empty()) { ok = false; error = "missing filename"; }
-        else std::cout << "Execution pending: file module\n";
-        if (!ok) std::cout << "Error: " << error << '\n';
+            if (!sheet) {
+                ok = false;
+                error = "marksheet not found or missing name: " + argument;
+            } else if (keyword == "PRINT") {
+                appendFormattedLines(io.screenLines, formatScreen(*sheet));
+                appendFormattedLines(io.fileLines, formatFile(*sheet));
+            } else {
+                appendBoth(io, formatCount(*sheet));
+            }
+        }
+
+        if (!ok) appendBoth(io, formatError(error));
         return ok;
     }
-    std::cout << "Error: unknown command!\n";
+    appendBoth(io, formatError("unknown command!"));
     return false;
+}
+
+// Pre: source lines were successfully loaded by openInputFile.
+// Post: complete commands execute in order; an unfinished tail is reported.
+bool interpret(IoContext& io, std::vector<Marksheet>& sheets)
+{
+    std::string pending;
+    bool inQuotes = false;
+    bool escaped = false;
+    bool hadError = false;
+
+    for (const std::string& line : io.inputLines) {
+        //getline removes line breaks. Restore one so multiline commands
+        //and quoted line breaks are not accidentally joined together.
+        for (char ch : line + '\n') {
+            if (escaped) {
+                pending += ch;
+                escaped = false;
+                continue;
+            }
+            if (inQuotes && ch == '\\') {
+                pending += ch;
+                escaped = true;
+                continue;
+            }
+            if (ch == '"') inQuotes = !inQuotes;
+            if (ch == ';' && !inQuotes) {
+                std::string instruction = trim(pending);
+                if (!instruction.empty() && !inspectInstruction(instruction, sheets, io))
+                    hadError = true;
+                pending.clear();
+            } else {
+                pending += ch;
+            }
+        }
+    }
+
+    if (escaped || inQuotes || !trim(pending).empty()) {
+        appendBoth(io, formatError("unfinished instruction or unmatched quote!"));
+        hadError = true;
+    }
+    return !hadError;
 }
 
 int main()
 {
-    //temporary test
-    std::ifstream input("test.ms");
-    if (!input) {
-        std::cerr << "Error: cannot open test.ms!\n";
+    IoContext io;
+    //keep the active .ms file beside the program (or configure this path before compiling during testing).
+    io.inputPath = "test.ms";
+    std::string error;
+    if (!openInputFile(io.inputPath, io.inputLines, error)) {
+        std::cerr << formatError(error);
         return 1;
     }
-    std::vector<Marksheet> sheets; //shared state for all instruction
-    std::string pending;
-    char ch;
-    bool inQuotes = false;
-    bool escaped = false;
-    bool hadError = false;
-    while (input.get(ch)) {
-        if (escaped) { pending += ch; escaped = false; continue; }
-        if (inQuotes && ch == '\\') { pending += ch; escaped = true; continue; }
-        if (ch == '"') inQuotes = !inQuotes;
-        if ( ch == ';' && !inQuotes)
-        {
-            std::string instruction = trim(pending);
-            if (!instruction.empty() && !inspectInstruction(instruction, sheets)) hadError = true;
-            pending.clear();
-        } else{
-            pending += ch;
-        }
+
+    std::vector<Marksheet> sheets;
+    bool ok = interpret(io, sheets);
+
+    //flush the complete transcript once, even when a command failed
+    //if CREATE FILE was never successful, the run is screen-only
+    if (io.outputReady && !writeOutputFile(io.outputPath, io.fileLines, error)) {
+        appendFormattedLines(io.screenLines, formatError(error));
+        ok = false;
     }
-    if (input.bad()) {
-        std::cerr << "Error reading input file!\n";
-        return 1;
-    }
-    if (escaped || inQuotes || !trim(pending).empty()) {
-        std::cerr << "Error: unfinished instruction or unmatched quote!\n";
-        return 1;
-    }
-    return hadError ? 1 : 0;
+    outputToScreen(io);
+    return ok ? 0 : 1;
 }
-//if u have any questions abt the code ask me - shu
-//merry christmas
