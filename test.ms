@@ -1,14 +1,14 @@
-CREATE FILE fileOutput.txt;
-MARKBOOKS;
-CREATE MARKSHEET students({
-    "id":"str",
-    "name":"str",
-    "marks":"int",
-});
-MARKSHEETS;
-INSERT INTO students LOC 1 SET ["001","Cafe; Junior",85];
+CREATE MARKSHEET students({"id":"str","name":"str","marks":"int",});
+INSERT INTO students LOC 1 SET ["001","guanciale \"pancietta; mozzarella\"",85];
+INSERT INTO students LOC 2 SET ["002","BOSSMAN",90];
+INSERT INTO students LOC 3 SET ["002","???",70];
+UPDATE students LOC students[students["id"]=="002","marks"] SET 95;
 PRINT students;
 LEN students;
-PRINT;
-MARKBOOKS extra;
-UNKNOWN students;
+UPDATE students LOC students[students["id"]=="002","marks"] SET "bad";
+UPDATE students LOC students[students["id"]=="002","marks"] SET 12 extra;
+DROP FROM students LOC students[students["id"]=="missing"];
+PRINT students;
+DROP FROM students LOC students[students["id"]=="002"];
+PRINT students;
+LEN students;
