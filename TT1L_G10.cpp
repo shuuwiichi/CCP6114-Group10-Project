@@ -319,8 +319,6 @@ bool inspectInstruction(const std::string& instruction,
     return false;
 }
 
-// Pre: source lines were successfully loaded by openInputFile.
-// Post: complete commands execute in order; an unfinished tail is reported.
 bool interpret(IoContext& io, std::vector<Marksheet>& sheets)
 {
     std::string pending;
@@ -364,8 +362,8 @@ bool interpret(IoContext& io, std::vector<Marksheet>& sheets)
 int main()
 {
     IoContext io;
-    //keep the active .ms file beside the program (or configure this path before compiling during testing).
-    io.inputPath = "test.ms";
+    //keep the file beside the program (or configure this path before compiling during testing).
+    io.inputPath = "fileInput.txt";
     std::string error;
     if (!openInputFile(io.inputPath, io.inputLines, error)) {
         std::cerr << formatError(error);
